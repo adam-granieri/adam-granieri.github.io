@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Adam Granieri | Engineering</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,600;1,400;1,600&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap"
+    rel="stylesheet">
+
+  <style>
+    /* --- CORE SETTINGS & NEW PALETTE --- */
+    :root {
+      --bg-color: #f7f4e9;
+      /* Soft Cream */
+      --text-main: #2a2a2a;
+      /* Deep Charcoal */
+      --text-muted: #666;
+      --accent-blue: #3b82f6;
+      /* Electric Blue */
+      --accent-orange: #f97316;
+      /* Vibrant Orange */
+      --accent-purple: #a855f7;
+      /* Neon Purple */
+      --border-color: rgba(42, 42, 42, 0.1);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      font-family: 'Space Mono', monospace;
+      font-size: 14px;
+      line-height: 1.7;
+      overflow-x: hidden;
+      /* Ensure the canvas is behind everything */
+      position: relative;
+    }
+
+    /* Canvas for the animation */
+    #bokeh-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      /* Behind content */
+      pointer-events: none;
+      /* Don't block clicks */
+      opacity: 0.6;
+      /* Subtle effect */
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+      transition: color 0.3s ease;
+    }
+
+    ul {
+      list-style: none;
+    }
+
+    /* --- TYPOGRAPHY --- */
+    .serif {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 300;
+    }
+
+    .italic {
+      font-style: italic;
+    }
+
+    h1 {
+      font-size: clamp(3rem, 5vw, 5rem);
+      line-height: 0.9;
+      margin-bottom: 2rem;
+      letter-spacing: -0.03em;
+    }
+
+    h2 {
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+      font-weight: 400;
+    }
+
+    .meta-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+      display: block;
+    }
+
+    /* --- LAYOUT GRID --- */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      min-height: 100vh;
+      position: relative;
+      z-index: 1;
+      /* In front of canvas */
+    }
+
+    /* --- LEFT COLUMN (Sticky Identity) --- */
+    .identity-col {
+      padding: 4rem 2rem;
+      border-bottom: 1px solid var(--border-color);
+      background: rgba(247, 244, 233, 0.8);
+      /* Semi-transparent background */
+      backdrop-filter: blur(5px);
+      /* Frosted glass effect */
+    }
+
+    .bio-text {
+      font-size: 1.25rem;
+      color: #555;
+      margin-top: 1.5rem;
+    }
+
+    .contact-links a:hover {
+      color: var(--accent-blue);
+    }
+
+    /* --- RIGHT COLUMN (Scrolling Content) --- */
+    .content-col {
+      padding: 4rem 2rem;
+    }
+
+    /* --- PROJECT LIST DESIGN --- */
+    .project-item {
+      border-top: 1px solid var(--border-color);
+      padding: 4rem 0;
+      position: relative;
+      transition: opacity 0.3s;
+    }
+
+    .project-list:hover .project-item:not(:hover) {
+      opacity: 0.3;
+    }
+
+    .project-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .project-num {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 4rem;
+      color: rgba(42, 42, 42, 0.05);
+      /* Very subtle number */
+      position: absolute;
+      top: 1rem;
+      left: 0;
+      z-index: -1;
+      line-height: 1;
+    }
+
+    .project-title {
+      font-size: 2.5rem;
+      margin-left: 3rem;
+      transition: color 0.3s ease;
+    }
+
+    .project-item:hover .project-title {
+      color: var(--accent-blue);
+    }
+
+    .project-desc {
+      max-width: 500px;
+      margin-left: 3rem;
+      margin-bottom: 2rem;
+      font-size: 1rem;
+      color: #666;
+    }
+
+    .tech-tags {
+      margin-left: 3rem;
+      display: flex;
+      gap: 1rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    /* Pops of color for tags */
+    .tech-tags span:nth-child(1) {
+      color: var(--accent-blue);
+    }
+
+    .tech-tags span:nth-child(2) {
+      color: var(--accent-orange);
+    }
+
+    .tech-tags span:nth-child(3) {
+      color: var(--accent-purple);
+    }
+
+    .arrow-link {
+      font-size: 2rem;
+      opacity: 0;
+      transform: translateX(-20px);
+      transition: all 0.3s ease;
+      color: var(--accent-blue);
+    }
+
+    .project-item:hover .arrow-link {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* --- DESKTOP LAYOUT --- */
+    @media (min-width: 1024px) {
+      .main-grid {
+        grid-template-columns: 35% 65%;
+      }
+
+      .identity-col {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        border-right: 1px solid var(--border-color);
+        border-bottom: none;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 5rem 4rem;
+      }
+
+      .content-col {
+        padding: 8rem 6rem;
+      }
+
+      .project-item:nth-child(even) {
+        padding-left: 4rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <canvas id="bokeh-canvas"></canvas>
+
+  <main class="main-grid">
+
+    <aside class="identity-col">
+      <div>
+        <span class="meta-label">Portfolio 2025</span>
+        <h1 class="serif">Adam <br /><span class="italic">Granieri</span></h1>
+        <div class="bio-block">
+          <p class="bio-text serif">
+            Software Engineer based in Philadelphia. <br />
+            Crafting <span class="italic">systems</span> and <span class="italic">interfaces</span> with precision.
+          </p>
+        </div>
+      </div>
+      <nav>
+        <span class="meta-label">Connect</span>
+        <ul class="contact-links">
+          <li><a href="#">Github ↗</a></li>
+          <li><a href="#">LinkedIn ↗</a></li>
+          <li><a href="mailto:email@example.com">Email ↗</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <section class="content-col">
+      <span class="meta-label" style="margin-bottom: 3rem; display:block;">Selected Works (04)</span>
+
+      <div class="project-list">
+        <article class="project-item">
+          <span class="project-num">01</span>
+          <div class="project-header">
+            <h2 class="serif italic project-title"><a href="#">Algorithm <br /> Lib</a></h2>
+            <span class="arrow-link serif">→</span>
+          </div>
+          <p class="project-desc">
+            A high-performance library for graph theory analysis.
+            Optimized for large datasets with O(n log n) efficiency.
+          </p>
+          <div class="tech-tags">
+            <span>[ JAVA ]</span>
+            <span>[ DATA STRUCTURES ]</span>
+          </div>
+        </article>
+
+        <article class="project-item">
+          <span class="project-num">02</span>
+          <div class="project-header">
+            <h2 class="serif italic project-title"><a href="#">Systems <br /> Arch</a></h2>
+            <span class="arrow-link serif">→</span>
+          </div>
+          <p class="project-desc">
+            Low-level memory management simulation.
+            Handling process scheduling and thread safety in a Unix environment.
+          </p>
+          <div class="tech-tags">
+            <span>[ C ]</span>
+            <span>[ LINUX ]</span>
+            <span>[ THREADING ]</span>
+          </div>
+        </article>
+
+        <article class="project-item">
+          <span class="project-num">03</span>
+          <div class="project-header">
+            <h2 class="serif italic project-title"><a href="#">QA <br /> Automata</a></h2>
+            <span class="arrow-link serif">→</span>
+          </div>
+          <p class="project-desc">
+            End-to-end testing suite for distributed web applications.
+            Reducing regression cycles by 40%.
+          </p>
+          <div class="tech-tags">
+            <span>[ JAVASCRIPT ]</span>
+            <span>[ CYPRESS ]</span>
+          </div>
+        </article>
+
+        <article class="project-item">
+          <span class="project-num">04</span>
+          <div class="project-header">
+            <h2 class="serif italic project-title"><a href="#">Portfolio <br /> V2</a></h2>
+            <span class="arrow-link serif">→</span>
+          </div>
+          <p class="project-desc">
+            Semantic HTML5 and experimental CSS Grid layout.
+            Focus on typography and editorial aesthetics.
+          </p>
+          <div class="tech-tags">
+            <span>[ HTML ]</span>
+            <span>[ CSS ]</span>
+          </div>
+        </article>
+      </div>
+
+      <div style="margin-top: 8rem; border-top: 1px solid var(--border-color); padding-top: 2rem; color: #888;">
+        <small>© 2025 Adam Granieri. Built with no frameworks.</small>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const canvas = document.getElementById('bokeh-canvas');
+    const ctx = canvas.getContext('2d');
+    let width, height;
+    let particles = [];
+    let mouse = { x: null, y: null };
+
+    // Color palette for the particles
+    const colors = ['#3b82f6', '#f97316', '#a855f7'];
+
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Track mouse movement
+    window.addEventListener('mousemove', (e) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+      // Create particles on mouse move
+      for (let i = 0; i < 3; i++) {
+        particles.push(new Particle(mouse.x, mouse.y));
+      }
+    });
+
+    class Particle {
+      constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.size = Math.random() * 20 + 5; // Random size between 5 and 25
+        this.color = colors[Math.floor(Math.random() * colors.length)];
+        this.speedX = Math.random() * 2 - 1;
+        this.speedY = Math.random() * 2 - 1;
+        this.life = 1; // Life starts at 1 (100% opacity)
+      }
+
+      update() {
+        this.x += this.speedX;
+        this.y += this.speedY;
+        this.life -= 0.02; // Fade out over time
+        if (this.life < 0.1) { // Shrink as it dies
+          this.size -= 0.5;
+        }
+      }
+
+      draw() {
+        ctx.globalAlpha = this.life;
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        // Draw a soft, blurred circle
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1; // Reset alpha
+      }
+    }
+
+    function animate() {
+      // Clear the canvas with a slight trail effect
+      ctx.fillStyle = 'rgba(247, 244, 233, 0.1)';
+      ctx.fillRect(0, 0, width, height);
+
+      // Update and draw particles
+      for (let i = 0; i < particles.length; i++) {
+        particles[i].update();
+        particles[i].draw();
+        // Remove dead particles
+        if (particles[i].life <= 0 || particles[i].size <= 0) {
+          particles.splice(i, 1);
+          i--;
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+  </script>
+</body>
+
+</html>

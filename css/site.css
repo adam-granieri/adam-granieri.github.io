@@ -1,0 +1,542 @@
+/*
+  adam-granieri.github.io: one stylesheet, zero JavaScript.
+  Each nav item is a separate page; cross-document view transitions animate between them.
+  Patterns follow Chrome's Modern Web Guidance; non-Baseline features are enhancements
+  inside @supports or are safely ignored by browsers that lack them.
+*/
+@layer reset, theme, base, layout, components, transitions;
+
+/* ------------------------------------------------------------------ reset */
+@layer reset {
+  :where(html) { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  :where(body, h1, h2, h3, p, ol, ul, figure, details, summary) { margin: 0; }
+  :where(ol[class], ul[class], ul[role="list"]) { padding: 0; list-style: none; }
+  :where(img) { display: block; max-inline-size: 100%; block-size: auto; }
+}
+
+/* ------------------------------------------------------------------ theme */
+@layer theme {
+  :root {
+    color-scheme: light dark;
+
+    /* Palette sampled from the original design. Greys and the tagline gold are a step darker than
+       the screenshot for 4.5:1 contrast; --c-title is only used at >= 24px, where 3:1 applies. */
+    --c-bg:       #faf9f5;
+    --c-surface:  #f2efe6;
+    --c-ink:      #0d1018;
+    --c-muted:    #69716b;
+    --c-name:     #d56728;
+    --c-tagline:  #8a6a17;
+    --c-title:    #b0811a;
+    --c-org:      #69716b;
+    --c-nav:      #6a6f55;
+    --c-nav-on:   #3f4329;
+    --c-rule:     #e6e1d3;
+    --c-chip:     #f3ecd6;
+    --c-chip-line: #e3d6ae;
+    --c-chip-ink: #5b4a14;
+    --c-focus:    #0d1018;
+
+    --font-display: Kalnia, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --font-body: Lato, "Lato fallback", system-ui, sans-serif;
+
+    /* Fluid spacing (rem bounds, so OS text scaling still applies). */
+    --gutter:   clamp(1rem, 0.5rem + 2.5vw, 2.5rem);
+    --space-2xs: 0.25rem;
+    --space-xs: 0.5rem;
+    --space-s:  clamp(0.75rem, 0.65rem + 0.5vw, 1rem);
+    --space-m:  clamp(1rem, 0.8rem + 1vw, 1.5rem);
+    --space-l:  clamp(1.5rem, 1.1rem + 2vw, 2.5rem);
+    --space-xl: clamp(2rem, 1.2rem + 4vw, 4rem);
+
+    --text-small:   0.9375rem;
+    --text-body:    1.0625rem;
+    --text-org:     clamp(1.0625rem, 0.95rem + 0.4vw, 1.25rem);
+    --text-nav:     clamp(0.9375rem, 0.85rem + 0.5vw, 1.25rem);
+    --text-tagline: clamp(1.125rem, 0.9rem + 1vw, 1.875rem);
+    --text-title:   clamp(1.5rem, 1.1rem + 1.6vw, 2.125rem); /* >= 24px keeps the gold at large-text contrast */
+
+    --page-max: 64rem;
+    --measure: 38rem;
+    --date-col: 16rem;
+    --photo-max: 18rem;
+    --radius-photo: 1.75rem;
+    --radius-pill: 999px;
+    --target-size: 24px;
+    --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  @media (pointer: coarse) {
+    :root { --target-size: 44px; }
+  }
+
+  /* Dark mode follows the system setting (no toggle: it would need JS to persist). */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --c-bg:       #1c1a17;
+      --c-surface:  #26231f;
+      --c-ink:      #ece8df;
+      --c-muted:    #b3b8a4;
+      --c-name:     #ec8a52;
+      --c-tagline:  #d9b65c;
+      --c-title:    #e9bf55;
+      --c-org:      #a9b39d;
+      --c-nav:      #aeb293;
+      --c-nav-on:   #f1ecd9;
+      --c-rule:     #3a362f;
+      --c-chip:     #2f2a20;
+      --c-chip-line: #4a4130;
+      --c-chip-ink: #ecd79a;
+      --c-focus:    #f5e7b8;
+    }
+  }
+
+  /* Metric-matched local fallback, so the swap to Lato barely moves text. */
+  @font-face {
+    font-family: "Lato fallback";
+    src: local("Arial"), local("Helvetica Neue"), local("Helvetica");
+    size-adjust: 97.4%;
+    ascent-override: 101%;
+    descent-override: 21.8%;
+    line-gap-override: 0%;
+  }
+}
+
+/* ------------------------------------------------------------------ base */
+@layer base {
+  html {
+    scrollbar-gutter: stable;
+    background: var(--c-bg);
+    interpolate-size: allow-keywords;
+  }
+
+  body {
+    min-block-size: 100dvb;
+    display: flex;
+    flex-direction: column;
+    background: var(--c-bg);
+    color: var(--c-ink);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    line-height: 1.55;
+    overflow-wrap: break-word;
+    font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :where(h1, h2, h3) { text-wrap: balance; }
+  :where(p, li) { text-wrap: pretty; }
+
+  a {
+    color: inherit;
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.2em;
+  }
+  :where(main a) { overflow-wrap: anywhere; }
+
+  :focus-visible {
+    outline: 2px solid var(--c-focus);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  #content:focus { outline: none; }
+
+  ::selection { background: color-mix(in oklab, var(--c-name) 30%, transparent); }
+}
+
+/* ------------------------------------------------------------------ layout */
+@layer layout {
+  .masthead, main, .colophon {
+    inline-size: min(100% - 2 * var(--gutter), var(--page-max));
+    margin-inline: auto;
+  }
+
+  .masthead {
+    container: masthead / inline-size;
+    padding-block: var(--space-xl) var(--space-l);
+    text-align: center;
+  }
+
+  main {
+    container: page / inline-size;
+    flex: 1;
+    padding-block: var(--space-m) var(--space-xl);
+  }
+
+  .colophon {
+    padding-block: var(--space-l);
+    border-block-start: 1px solid var(--c-rule);
+    color: var(--c-muted);
+    font-size: var(--text-small);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs) var(--space-m);
+    justify-content: space-between;
+    align-items: center;
+  }
+}
+
+/* ------------------------------------------------------------------ components */
+@layer components {
+  .sr-only {
+    position: absolute !important;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Skip link: hidden until focused, then pinned top-left. */
+  .skip:not(:focus) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .skip:focus {
+    position: fixed;
+    inset-block-start: var(--space-s);
+    inset-inline-start: var(--space-s);
+    z-index: 1;
+    padding: var(--space-xs) var(--space-s);
+    background: var(--c-ink);
+    color: var(--c-bg);
+    border-radius: 0.5rem;
+    text-decoration: none;
+  }
+
+  /* ---- masthead ---- */
+  .name {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(2.5rem, 0.75rem + 9cqi, 6rem);
+    text-box: trim-both cap alphabetic;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    color: var(--c-name);
+    text-wrap: balance;
+  }
+
+  .tagline {
+    margin-block-start: var(--space-s);
+    font-size: var(--text-tagline);
+    font-style: italic;
+    font-weight: 700;
+    color: var(--c-tagline);
+  }
+
+  /* ---- nav: real links, one page each. One row; scrolls with edge fades only if it can't fit. ---- */
+  .tabs { margin-block-start: var(--space-m); }
+
+  .tabs ul {
+    display: flex;
+    justify-content: safe center;
+    gap: clamp(0.625rem, 4.5cqi - 0.375rem, 4.5rem);
+    padding: 6px; /* room for the focus ring inside the scroll container */
+    list-style: none;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none; /* the edge fades signal overflow */
+    scroll-padding-inline: 2rem;
+  }
+
+  .tabs li { flex: none; }
+
+  /* On very narrow screens, start the scrolled row with the current page in view (Chrome 133+). */
+  .tabs li:has([aria-current="page"]) { scroll-initial-target: nearest; }
+
+  .tabs a {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    min-block-size: var(--target-size);
+    padding-block: var(--space-2xs) 0.375rem;
+    color: var(--c-nav);
+    font-size: var(--text-nav);
+    text-decoration: none;
+    white-space: nowrap;
+
+    /* Reserve the bold width so the current item never shifts its neighbours. */
+    &::before {
+      content: attr(data-label) / "";
+      grid-area: 1 / 1;
+      font-weight: 700;
+      visibility: hidden;
+      block-size: 0;
+      overflow: hidden;
+    }
+
+    &:hover { color: var(--c-nav-on); }
+  }
+
+  /* Current page: bold, darker, and underlined (never colour alone). */
+  .tabs [aria-current="page"] {
+    color: var(--c-nav-on);
+    font-weight: 700;
+  }
+
+  .tabs .ind {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    border-block-end: 2px solid var(--c-name);
+    border-radius: 1px;
+  }
+
+  /* Edge fades, driven by the row's own scroll position (no script). */
+  @property --fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  @property --fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
+
+  @supports (animation-timeline: scroll()) and (animation-range: 0% 100%) {
+    .tabs ul {
+      --fade-size: 2rem;
+      mask:
+        linear-gradient(black, black) no-clip subtract,
+        linear-gradient(to right, black, transparent) 0 0 / var(--fade-start) 100% no-repeat no-clip,
+        linear-gradient(to right, transparent, black) 100% 0 / var(--fade-end) 100% no-repeat no-clip;
+      animation: reveal-fade-start linear both, hide-fade-end linear both;
+      animation-timeline: scroll(self inline);
+      animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+    }
+  }
+
+  @keyframes reveal-fade-start { to { --fade-start: var(--fade-size); } }
+  @keyframes hide-fade-end { from { --fade-end: var(--fade-size); } }
+
+  /* ---- prose ---- */
+  .prose {
+    max-inline-size: var(--measure);
+
+    & > * + * { margin-block-start: 1em; }
+  }
+
+  /* ---- About ---- */
+  .about {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-l);
+  }
+
+  .portrait {
+    inline-size: min(100%, 14rem);
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: var(--radius-photo);
+    background: var(--c-surface);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 12px 32px -12px rgb(60 40 10 / 0.25);
+  }
+
+  @supports (corner-shape: squircle) {
+    .portrait { corner-shape: squircle; border-radius: calc(var(--radius-photo) * 1.8); }
+  }
+
+  @container page (inline-size >= 40rem) {
+    .about {
+      flex-direction: row;
+      align-items: start;
+      justify-content: center;
+      gap: var(--space-xl);
+    }
+    .portrait { inline-size: var(--photo-max); flex: none; }
+    .about .prose { min-inline-size: 0; padding-block-start: var(--space-xs); }
+  }
+
+  /* ---- timeline (Experience, Education) ---- */
+  .timeline {
+    display: grid;
+    gap: var(--space-l);
+  }
+
+  .entry {
+    display: grid;
+    row-gap: var(--space-2xs); /* row-gap only: a subgrid's column-gap would override the timeline's */
+    scroll-margin-block-start: var(--space-m);
+  }
+
+  .when {
+    color: var(--c-muted);
+    font-size: var(--text-small);
+    letter-spacing: 0.01em;
+
+    & time { white-space: nowrap; }
+    & [aria-hidden] { margin-inline: 0.15em; }
+  }
+
+  .what { min-inline-size: 0; max-inline-size: var(--measure); }
+
+  .title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: var(--text-title);
+    line-height: 1.15;
+    color: var(--c-title);
+  }
+
+  .org {
+    margin-block-start: 0.1em;
+    font-weight: 700;
+    font-size: var(--text-org);
+    color: var(--c-org);
+  }
+
+  .points {
+    margin-block-start: var(--space-xs);
+
+    &:is(ul) {
+      padding-inline-start: 1.1em;
+      list-style: disc;
+      display: grid;
+      gap: 0.4em;
+    }
+    & li::marker { color: var(--c-title); }
+  }
+
+  .detail { margin-block-start: var(--space-xs); line-height: 1.4; }
+
+  @container page (inline-size >= 40rem) {
+    .timeline {
+      grid-template-columns: fit-content(var(--date-col)) minmax(0, 1fr);
+      column-gap: var(--space-xl);
+    }
+    .entry {
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+      align-items: baseline;
+    }
+    .when {
+      text-align: end;
+      font-size: var(--text-org);
+      line-height: 1.15;
+      padding-block-start: 0.35em;
+    }
+  }
+
+  /* Older roles: native disclosure, searchable with find-in-page. */
+  .earlier {
+    margin-block-start: var(--space-xl);
+    border-block-start: 1px solid var(--c-rule);
+    padding-block-start: var(--space-m);
+
+    & > summary {
+      inline-size: fit-content;
+      min-block-size: var(--target-size);
+      cursor: pointer;
+      color: var(--c-org);
+      font-weight: 700;
+      list-style-position: outside;
+      margin-inline-start: 1.1em;
+
+      &::marker { color: var(--c-title); }
+      &:hover { color: var(--c-ink); }
+    }
+
+    &[open] > summary { margin-block-end: var(--space-l); }
+
+    &::details-content {
+      block-size: 0;
+      overflow: clip;
+    }
+    &[open]::details-content { block-size: auto; }
+  }
+
+  /* ---- Skills ---- */
+  .skills {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: var(--space-l) var(--space-xl);
+  }
+
+  .skill-group .title { font-size: clamp(1.5rem, 1.35rem + 0.4vw, 1.75rem); }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+    margin-block-start: var(--space-s);
+
+    & li {
+      padding: 0.3em 0.85em;
+      border-radius: var(--radius-pill);
+      background: var(--c-chip);
+      border: 1px solid var(--c-chip-line);
+      color: var(--c-chip-ink);
+      font-size: var(--text-small);
+      line-height: 1.35;
+    }
+  }
+
+  /* ---- Interests ---- */
+  .interests {
+    margin-inline: auto;
+    max-inline-size: 36rem;
+  }
+
+  /* ---- footer links ---- */
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-m);
+
+    & a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--target-size);
+      color: var(--c-org);
+      font-weight: 700;
+    }
+    & a:hover { color: var(--c-nav-on); }
+  }
+
+  @media (forced-colors: active) {
+    .tabs .ind { border-color: CanvasText; }
+    .chips li { border-color: CanvasText; }
+  }
+}
+
+/* ------------------------------------------------------------------ transitions */
+@layer transitions {
+  /* Cross-document view transitions: zero JS. Both pages opt in through this shared file.
+     The masthead stays put, the content cross-fades with a short rise, and the
+     current-page underline glides from the old nav item to the new one.
+     Reduced-motion users get plain, instant navigation. */
+  @media (prefers-reduced-motion: no-preference) {
+    @view-transition { navigation: auto; }
+
+    .masthead .name { view-transition-name: site-name; }
+    .masthead .tagline { view-transition-name: site-tagline; }
+    .tabs ul { view-transition-name: site-nav; }
+    .tabs .ind { view-transition-name: current-page; }
+    main { view-transition-name: page; }
+    .colophon { view-transition-name: colophon; }
+
+    /* Narrow rows can sit at different scroll offsets per page: swap, don't cross-fade. */
+    ::view-transition-old(site-nav) { display: none; }
+    ::view-transition-new(site-nav) { animation: none; }
+
+    .earlier::details-content {
+      transition: block-size 0.35s var(--ease-out), content-visibility 0.35s;
+      transition-behavior: allow-discrete;
+    }
+
+    ::view-transition-group(current-page) {
+      animation-duration: 0.4s;
+      animation-timing-function: var(--ease-out);
+    }
+
+    ::view-transition-old(page) { animation: 0.16s ease-in both page-out; }
+    ::view-transition-new(page) { animation: 0.34s var(--ease-out) 0.08s both page-in; }
+    ::view-transition-group(page) { animation-duration: 0.42s; }
+  }
+
+  @keyframes page-out {
+    to { opacity: 0; translate: 0 -0.5rem; }
+  }
+  @keyframes page-in {
+    from { opacity: 0; translate: 0 0.75rem; }
+  }
+}
